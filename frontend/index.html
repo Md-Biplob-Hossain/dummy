@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buffet Restaurant | হোম</title>
+
+  <!-- Bootstrap 5 CSS (CDN) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+
+  <style>
+    .hero {
+      background: linear-gradient(135deg, #f8f9fa, #eef2f7);
+      border-radius: .75rem;
+    }
+    .section-title {
+      letter-spacing: .3px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header placeholder (auto-injected) -->
+  <div id="siteHeader"></div>
+
+  <main class="container my-4">
+    <!-- Hero -->
+    <section class="hero p-5 mb-5 shadow-sm">
+      <div class="row align-items-center gy-4">
+        <div class="col-lg-7">
+          <h1 class="display-5 fw-bold mb-3">স্বাগতম Buffet Restaurant-এ</h1>
+          <p class="lead mb-4">সুস্বাদু বুফে ও আরামদায়ক পরিবেশ—আজই টেবিল বুক করুন বা অনলাইনে অর্ডার দিন।</p>
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-primary btn-lg" href="/restaurent/frontend/reservations/index.html">রিজার্ভেশন</a>
+            <a class="btn btn-outline-primary btn-lg" href="/restaurent/frontend/menu.html">মেনু দেখুন</a>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="p-4 bg-white border rounded-3 h-100">
+            <h2 class="h5 mb-3">দ্রুত এক্সেস</h2>
+            <ul class="list-unstyled mb-0">
+              <li class="mb-2"><a class="text-decoration-none" href="/restaurent/frontend/auth/login.html">লগইন</a></li>
+              <li class="mb-2"><a class="text-decoration-none" href="/restaurent/frontend/auth/register.html">রেজিস্ট্রেশন</a></li>
+              <li class="mb-2"><a class="text-decoration-none" href="/restaurent/frontend/orders/cart.html">কার্ট/অর্ডার</a></li>
+            </ul>
+            <div class="small text-muted mt-3">সাবফোল্ডার ("/restaurent") রুটে সব লিংক স্থিতিশীলভাবে কাজ করবে।</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="mb-5">
+      <h2 class="h4 section-title mb-4">আমাদের ফিচার</h2>
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="card h-100 shadow-sm">
+            <div class="card-body">
+              <h3 class="h5">টেবিল বুকিং</h3>
+              <p class="text-muted">২৪/৭ অনলাইনে টেবিল রিজার্ভ করুন এবং কনফার্মেশন স্ট্যাটাস ট্র্যাক করুন।</p>
+              <a class="btn btn-sm btn-outline-primary" href="/restaurent/frontend/reservations/index.html">বুক করুন</a>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card h-100 shadow-sm">
+            <div class="card-body">
+              <h3 class="h5">অনলাইন অর্ডার</h3>
+              <p class="text-muted">পিকআপ/ডেলিভারি—স্ট্যাটাস আপডেটসহ নিরাপদ চেকআউট।</p>
+              <a class="btn btn-sm btn-outline-primary" href="/restaurent/frontend/menu.html">অর্ডার দিন</a>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card h-100 shadow-sm">
+            <div class="card-body">
+              <h3 class="h5">রিচ মেনু</h3>
+              <p class="text-muted">ইমেজ আপলোড, ক্যাটাগরি ফিল্টার, সার্চ—সব একসাথে।</p>
+              <a class="btn btn-sm btn-outline-primary" href="/restaurent/frontend/menu.html">মেনু দেখুন</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reservation CTA -->
+    <section class="p-5 bg-light border rounded-3 mb-5">
+      <div class="row align-items-center gy-3">
+        <div class="col-lg-8">
+          <h2 class="h4 mb-2">উৎসবের পরিকল্পনা করছেন?</h2>
+          <p class="mb-0 text-muted">ফ্যামিলি/কাপল/উইন্ডো টেবিল—নিজের পছন্দমতো স্লট সিলেক্ট করুন।</p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+          <a class="btn btn-primary" href="/restaurent/frontend/reservations/index.html">এখনই রিজার্ভ করুন</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer placeholder (auto-injected) -->
+  <div id="siteFooter"></div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+
+  <!-- Include Partials (auto-load header/footer) -->
+  <script src="/restaurent/frontend/assets/js/include-partials.js" defer></script>
+</body>
+</html>

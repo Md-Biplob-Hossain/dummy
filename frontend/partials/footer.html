@@ -1,0 +1,29 @@
+<!-- File: restaurent/frontend/partials/footer.html -->
+<footer class="border-top bg-light mt-5">
+    <div class="container py-4">
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center">
+        <div class="small text-muted">
+          © <span id="yearCopy"></span> Buffet Restaurant. সর্বস্বত্ব সংরক্ষিত।
+        </div>
+        <div class="small mt-2 mt-sm-0">
+          <a class="text-decoration-none me-3" data-link="/restaurent/index.html" href="/restaurent/index.html">হোম</a>
+          <a class="text-decoration-none" data-link="/restaurent/frontend/auth/login.html" href="/restaurent/frontend/auth/login.html">লগইন</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  
+  <script>
+  (function () {
+    const y = document.getElementById('yearCopy');
+    if (y) y.textContent = new Date().getFullYear();
+  
+    const PROJECT_BASE = '/restaurent';
+    document.querySelectorAll('a[data-link]').forEach(a => {
+      const target = a.getAttribute('data-link') || '/';
+      const href = target.startsWith(PROJECT_BASE) ? target : (PROJECT_BASE + target);
+      a.setAttribute('href', href);
+    });
+  })();
+  </script>
+  

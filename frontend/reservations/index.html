@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>টেবিল রিজার্ভেশন | Buffet Restaurant</title>
+
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+  <style>
+    .card-resv { max-width: 720px; margin: 2rem auto; }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div id="siteHeader"></div>
+
+  <main class="container">
+    <div class="card shadow-sm card-resv">
+      <div class="card-body p-4">
+        <h1 class="h4 mb-3">টেবিল রিজার্ভেশন</h1>
+
+        <div id="alertBox" class="alert d-none" role="alert"></div>
+
+        <form id="resvForm" class="needs-validation" novalidate>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="reservation_date" class="form-label">তারিখ</label>
+              <input type="date" class="form-control" id="reservation_date" name="reservation_date" required>
+              <div class="invalid-feedback">সঠিক তারিখ দিন।</div>
+            </div>
+            <div class="col-md-6">
+              <label for="reservation_time" class="form-label">সময়</label>
+              <input type="time" class="form-control" id="reservation_time" name="reservation_time" step="900" required>
+              <div class="invalid-feedback">সঠিক সময় দিন (১৫ মিনিট স্টেপ)।</div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="people_count" class="form-label">লোকসংখ্যা</label>
+              <input type="number" class="form-control" id="people_count" name="people_count" min="1" max="100" required>
+              <div class="invalid-feedback">১-১০০ এর মধ্যে লোকসংখ্যা দিন।</div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="table_type" class="form-label">টেবিল টাইপ</label>
+              <select class="form-select" id="table_type" name="table_type" required>
+                <option value="" selected disabled>নির্বাচন করুন</option>
+                <option value="family">Family</option>
+                <option value="couple">Couple</option>
+                <option value="window">Window</option>
+              </select>
+              <div class="invalid-feedback">একটি টেবিল টাইপ নির্বাচন করুন।</div>
+            </div>
+
+            <div class="col-12">
+              <label for="special_request" class="form-label">বিশেষ অনুরোধ (ঐচ্ছিক)</label>
+              <textarea class="form-control" id="special_request" name="special_request" rows="3" maxlength="2000" placeholder="যেমন: জন্মদিনের কেক, জানালার পাশের টেবিল ইত্যাদি"></textarea>
+              <div class="form-text">সর্বোচ্চ ২০০০ অক্ষর।</div>
+            </div>
+          </div>
+
+          <div class="d-grid gap-2 mt-4">
+            <button class="btn btn-primary" type="submit">রিজার্ভ করুন</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <div id="siteFooter"></div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+
+  <!-- Include Partials -->
+  <script src="/restaurent/frontend/assets/js/include-partials.js" defer></script>
+
+  <!-- Auth Guard (require login) -->
+  <script src="/frontend/auth/guard.js" defer></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const form = document.getElementById('resvForm');
+      const alertBox = document.getElementById('alertBox');
+      const dateEl = document.getElementById('reservation_date');
+
+      // Set date min/max: today .. today+365
+      const today = new Date();
+      const toIso = (d) => d.toISOString().slice(0, 10); // YYYY-MM-DD
+      const minDate = toIso(today);
+      const maxDateObj = new Date(today);
+      maxDateObj.setDate(maxDateObj.getDate() + 365);
+      const maxDate = toIso(maxDateObj);
+      dateEl.min = minDate;
+      dateEl.max = maxDate;
+
+      function showAlert(type, message) {
+        alertBox.className = 'alert alert-' + type;
+        alertBox.textContent = message;
+        alertBox.classList.remove('d-none');
+      }
+
+      async function postJson(url, payload) {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data?.message || 'রিজার্ভেশন ব্যর্থ হয়েছে।');
+        }
+        return data;
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        if (!form.checkValidity()) {
+          form.classList.add('was-validated');
+          return;
+        }
+
+        alertBox.classList.add('d-none');
+
+        const payload = {
+          reservation_date: document.getElementById('reservation_date').value,
+          reservation_time: document.getElementById('reservation_time').value,
+          people_count: parseInt(document.getElementById('people_count').value, 10),
+          table_type: document.getElementById('table_type').value,
+          special_request: document.getElementById('special_request').value
+        };
+
+        try {
+          const data = await postJson('/backend/reservations/create.php', payload);
+          if (data?.success) {
+            showAlert('success', 'রিজার্ভেশন গ্রহণ করা হয়েছে (pending)।');
+            form.reset();
+            form.classList.remove('was-validated');
+          } else {
+            showAlert('warning', data?.message || 'ইনপুট যাচাই করুন।');
+          }
+        } catch (err) {
+          showAlert('danger', err.message || 'সার্ভার ত্রুটি। পরে চেষ্টা করুন।');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

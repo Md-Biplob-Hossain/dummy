@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>আমার রিজার্ভেশন | Buffet Restaurant</title>
+
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+
+  <style>
+    .page-wrap { padding-top: 1rem; padding-bottom: 2rem; }
+    .filters .form-select, .filters .form-control { min-width: 160px; }
+    .table thead th { white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div id="siteHeader"></div>
+
+  <main class="container page-wrap">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <h1 class="h4 m-0">আমার রিজার্ভেশন</h1>
+      <a class="btn btn-sm btn-primary" href="/restaurent/frontend/reservations/index.html">নতুন রিজার্ভেশন</a>
+    </div>
+
+    <!-- Filters -->
+    <form id="filtersForm" class="row gy-2 gx-2 align-items-end filters">
+      <div class="col-auto">
+        <label class="form-label" for="status">স্ট্যাটাস</label>
+        <select id="status" class="form-select">
+          <option value="">সব</option>
+          <option value="pending">pending</option>
+          <option value="confirmed">confirmed</option>
+          <option value="cancelled">cancelled</option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <label class="form-label" for="table_type">টেবিল</label>
+        <select id="table_type" class="form-select">
+          <option value="">সব</option>
+          <option value="family">family</option>
+          <option value="couple">couple</option>
+          <option value="window">window</option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <label class="form-label" for="date_from">তারিখ থেকে</label>
+        <input type="date" id="date_from" class="form-control">
+      </div>
+      <div class="col-auto">
+        <label class="form-label" for="date_to">তারিখ পর্যন্ত</label>
+        <input type="date" id="date_to" class="form-control">
+      </div>
+      <div class="col-auto">
+        <label class="form-label" for="per_page">প্রতি পেজ</label>
+        <select id="per_page" class="form-select">
+          <option>10</option>
+          <option>20</option>
+          <option>30</option>
+          <option>50</option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-secondary">ফিল্টার</button>
+        <button type="button" id="resetBtn" class="btn btn-outline-secondary">রিসেট</button>
+      </div>
+    </form>
+
+    <!-- Alert -->
+    <div id="alertBox" class="alert d-none mt-3" role="alert"></div>
+
+    <!-- Table -->
+    <div class="table-responsive mt-3">
+      <table class="table table-striped table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>ID</th>
+            <th>তারিখ</th>
+            <th>সময়</th>
+            <th>লোক</th>
+            <th>টেবিল</th>
+            <th>স্ট্যাটাস</th>
+            <th>অনুরোধ</th>
+          </tr>
+        </thead>
+        <tbody id="listBody">
+          <tr><td colspan="7" class="text-center text-muted">লোড হচ্ছে...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <nav>
+      <ul id="pager" class="pagination justify-content-center mt-3"></ul>
+    </nav>
+  </main>
+
+  <!-- Footer -->
+  <div id="siteFooter"></div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+
+  <!-- Partials + Guard -->
+  <script src="/restaurent/frontend/assets/js/include-partials.js" defer></script>
+  <script src="/restaurent/frontend/auth/guard.js" defer></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const API = '/restaurent/backend/reservations/my_reservations.php';
+      const tbody = document.getElementById('listBody');
+      const pager = document.getElementById('pager');
+      const alertBox = document.getElementById('alertBox');
+
+      const statusEl = document.getElementById('status');
+      const tableEl  = document.getElementById('table_type');
+      const fromEl   = document.getElementById('date_from');
+      const toEl     = document.getElementById('date_to');
+      const perEl    = document.getElementById('per_page');
+      const form     = document.getElementById('filtersForm');
+      const resetBtn = document.getElementById('resetBtn');
+
+      function showAlert(type, msg) {
+        alertBox.className = 'alert alert-' + type;
+        alertBox.textContent = msg;
+        alertBox.classList.remove('d-none');
+      }
+
+      function qs() {
+        // Build URLSearchParams from current controls [MDN]
+        const p = new URLSearchParams(); // URLSearchParams makes query building easy [MDN]
+        const status = statusEl.value.trim();
+        const table  = tableEl.value.trim();
+        const df = fromEl.value.trim();
+        const dt = toEl.value.trim();
+        const pp = perEl.value.trim();
+
+        if (status) p.set('status', status);
+        if (table)  p.set('table_type', table);
+        if (df)     p.set('date_from', df);
+        if (dt)     p.set('date_to', dt);
+        if (pp)     p.set('per_page', pp);
+
+        // Keep page param if present in URL
+        const cur = new URL(window.location.href);
+        const page = cur.searchParams.get('page');
+        if (page) p.set('page', page);
+
+        return p;
+      }
+
+      function applyFromUrl() {
+        // Read existing params and populate controls [MDN]
+        const u = new URL(window.location.href);
+        const sp = u.searchParams;
+        statusEl.value = sp.get('status') || '';
+        tableEl.value  = sp.get('table_type') || '';
+        fromEl.value   = sp.get('date_from') || '';
+        toEl.value     = sp.get('date_to') || '';
+        perEl.value    = sp.get('per_page') || '10';
+      }
+
+      function updateUrl(params) {
+        const u = new URL(window.location.href);
+        u.search = params.toString();
+        history.replaceState(null, '', u.toString()); // keep state in address bar [MDN]
+      }
+
+      async function fetchList(params) {
+        // Fetch with query string
+        const url = API + (params.toString() ? ('?' + params.toString()) : '');
+        const res = await fetch(url, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data?.message || 'লোড ব্যর্থ হয়েছে');
+        return data;
+      }
+
+      function renderRows(items) {
+        if (!items || !items.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">কোনো ডেটা নেই</td></tr>';
+          return;
+        }
+        tbody.innerHTML = items.map(it => `
+          <tr>
+            <td>${it.reservation_id}</td>
+            <td>${it.reservation_date}</td>
+            <td>${it.reservation_time}</td>
+            <td>${it.people_count}</td>
+            <td>${it.table_type}</td>
+            <td><span class="badge bg-${it.status === 'confirmed' ? 'success' : (it.status === 'cancelled' ? 'secondary' : 'warning')} text-dark">${it.status}</span></td>
+            <td>${(it.special_request || '').replace(/</g,'&lt;')}</td>
+          </tr>
+        `).join('');
+      }
+
+      function renderPager(pagination) {
+        const totalPages = pagination?.total_pages || 1;
+        const curPage = pagination?.page || 1;
+
+        // Build Bootstrap pagination [Bootstrap]
+        let html = '';
+        const mk = (p, label, disabled=false, active=false) => `
+          <li class="page-item ${disabled ? 'disabled' : ''} ${active ? 'active' : ''}">
+            <a class="page-link" href="#" data-page="${p}">${label}</a>
+          </li>
+        `;
+
+        html += mk(curPage - 1, 'Prev', curPage <= 1);
+        const start = Math.max(1, curPage - 2);
+        const end   = Math.min(totalPages, curPage + 2);
+
+        if (start > 1) html += mk(1, '1');
+        if (start > 2) html += `<li class="page-item disabled"><span class="page-link">…</span></li>`;
+
+        for (let p = start; p <= end; p++) html += mk(p, String(p), false, p === curPage);
+
+        if (end < totalPages - 1) html += `<li class="page-item disabled"><span class="page-link">…</span></li>`;
+        if (end < totalPages) html += mk(totalPages, String(totalPages));
+        html += mk(curPage + 1, 'Next', curPage >= totalPages);
+
+        pager.innerHTML = html;
+
+        // Click handlers
+        pager.querySelectorAll('a.page-link[data-page]').forEach(a => {
+          a.addEventListener('click', (e) => {
+            e.preventDefault();
+            const p = parseInt(a.getAttribute('data-page'), 10);
+            if (Number.isNaN(p)) return;
+            const params = qs();
+            params.set('page', String(Math.max(1, Math.min(totalPages, p))));
+            updateUrl(params);
+            load();
+          });
+        });
+      }
+
+      async function load() {
+        try {
+          alertBox.classList.add('d-none');
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">লোড হচ্ছে...</td></tr>';
+          const params = qs();
+          const data = await fetchList(params);
+          if (data?.success) {
+            renderRows(data.data?.items || data.data?.orders || []);
+            renderPager(data.data?.pagination || { page: 1, total_pages: 1 });
+          } else {
+            showAlert('warning', data?.message || 'লোড ব্যর্থ হয়েছে');
+          }
+        } catch (err) {
+          showAlert('danger', err.message || 'সার্ভার ত্রুটি।');
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">ত্রুটি</td></tr>';
+        }
+      }
+
+      // Init from URL and load
+      applyFromUrl();
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const params = qs();
+        params.set('page', '1');
+        updateUrl(params);
+        load();
+      });
+      resetBtn.addEventListener('click', () => {
+        statusEl.value = '';
+        tableEl.value  = '';
+        fromEl.value   = '';
+        toEl.value     = '';
+        perEl.value    = '10';
+        const p = new URLSearchParams();
+        p.set('page', '1');
+        updateUrl(p);
+        load();
+      });
+
+      load();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>কার্ট | Buffet Restaurant</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+</head>
+<body>
+  <div id="siteHeader"></div>
+
+  <main class="container my-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h1 class="h4 m-0">কার্ট</h1>
+      <div class="btn-group">
+        <a class="btn btn-outline-secondary btn-sm" href="/restaurent/frontend/menu.html">আরও আইটেম যোগ করুন</a>
+        <button id="clearBtn" class="btn btn-outline-danger btn-sm">কার্ট খালি করুন</button>
+      </div>
+    </div>
+
+    <div id="alertBox" class="alert d-none" role="alert"></div>
+
+    <div class="table-responsive mb-3">
+      <table class="table table-striped align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>আইটেম</th>
+            <th class="text-end">দাম</th>
+            <th class="text-end" style="width:140px">পরিমাণ</th>
+            <th class="text-end">সাবটোটাল</th>
+            <th class="text-end">অ্যাকশন</th>
+          </tr>
+        </thead>
+        <tbody id="cartBody">
+          <tr><td colspan="5" class="text-center text-muted">কার্ট খালি</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="d-flex justify-content-end">
+      <div class="text-end">
+        <div class="fs-6 text-muted">সাবটোটাল: ৳ <span id="subTotal">0</span></div>
+        <div class="fs-5 fw-semibold">মোট: ৳ <span id="grandTotal">0</span></div>
+        <button id="checkoutBtn" class="btn btn-primary mt-2">Place Order</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="siteFooter"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="/restaurent/frontend/assets/js/include-partials.js" defer></script>
+  <script src="/restaurent/frontend/auth/guard.js" defer></script>
+
+  <script>
+    (function () {
+      'use strict';
+  
+      const tbody = document.getElementById('cartBody');
+      const subEl = document.getElementById('subTotal');
+      const totEl = document.getElementById('grandTotal');
+      const alertBox = document.getElementById('alertBox');
+      const checkoutBtn = document.getElementById('checkoutBtn');
+      const clearBtn = document.getElementById('clearBtn');
+  
+      let controller = null; // AbortController for fetch
+  
+      function showAlert(type, msg) {
+        alertBox.className = 'alert alert-' + type;
+        alertBox.textContent = msg;
+        alertBox.classList.remove('d-none');
+      }
+  
+      function getCart() {
+        try { return JSON.parse(localStorage.getItem('cart_v1') || '[]'); } catch { return []; }
+      }
+      function setCart(items) {
+        localStorage.setItem('cart_v1', JSON.stringify(items));
+      }
+      function money(x) {
+        return (Math.round((x + Number.EPSILON) * 100) / 100).toFixed(2);
+      }
+      function setCheckoutEnabled(enabled) {
+        if (enabled) {
+          checkoutBtn.removeAttribute('disabled');
+          checkoutBtn.classList.remove('disabled');
+          checkoutBtn.setAttribute('aria-disabled', 'false');
+          checkoutBtn.innerHTML = 'Place Order';
+        } else {
+          checkoutBtn.setAttribute('disabled', 'true'); // Bootstrap honors disabled on <button>
+          checkoutBtn.classList.add('disabled');
+          checkoutBtn.setAttribute('aria-disabled', 'true');
+          checkoutBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Placing...';
+        }
+      }
+  
+      function render() {
+        const items = getCart();
+        if (!items.length) {
+          tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">কার্ট খালি</td></tr>';
+          subEl.textContent = '0.00';
+          totEl.textContent = '0.00';
+          setCheckoutEnabled(false);
+          return;
+        }
+        let sub = 0;
+        tbody.innerHTML = items.map((it, i) => {
+          const line = it.price * it.quantity;
+          sub += line;
+          return `
+            <tr data-index="${i}">
+              <td>${(it.name||('Item #' + it.item_id)).replace(/</g,'&lt;')}</td>
+              <td class="text-end">৳ ${money(it.price)}</td>
+              <td class="text-end">
+                <div class="input-group input-group-sm justify-content-end" style="width: 140px; margin-left:auto;">
+                  <button class="btn btn-outline-secondary" data-action="dec">-</button>
+                  <input class="form-control text-end" type="number" min="1" max="99" value="${it.quantity}">
+                  <button class="btn btn-outline-secondary" data-action="inc">+</button>
+                </div>
+              </td>
+              <td class="text-end">৳ ${money(line)}</td>
+              <td class="text-end">
+                <button class="btn btn-sm btn-outline-danger" data-action="remove">Remove</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+        subEl.textContent = money(sub);
+        totEl.textContent = money(sub);
+        setCheckoutEnabled(true);
+  
+        // Bind actions
+        tbody.querySelectorAll('tr').forEach(tr => {
+          const idx = parseInt(tr.getAttribute('data-index'), 10);
+          tr.querySelector('[data-action="dec"]').addEventListener('click', () => updateQty(idx, -1));
+          tr.querySelector('[data-action="inc"]').addEventListener('click', () => updateQty(idx, +1));
+          tr.querySelector('input[type="number"]').addEventListener('change', (e) => setQty(idx, parseInt(e.target.value, 10)));
+          tr.querySelector('[data-action="remove"]').addEventListener('click', () => removeItem(idx));
+        });
+      }
+  
+      function updateQty(idx, delta) {
+        const items = getCart();
+        if (!items[idx]) return;
+        items[idx].quantity = Math.min(99, Math.max(1, (items[idx].quantity || 1) + delta));
+        setCart(items);
+        render();
+      }
+      function setQty(idx, q) {
+        const items = getCart();
+        if (!items[idx]) return;
+        items[idx].quantity = Math.min(99, Math.max(1, isNaN(q) ? 1 : q));
+        setCart(items);
+        render();
+      }
+      function removeItem(idx) {
+        const items = getCart();
+        items.splice(idx, 1);
+        setCart(items);
+        render();
+      }
+  
+      clearBtn.addEventListener('click', () => {
+        setCart([]);
+        render();
+      });
+  
+      checkoutBtn.addEventListener('click', async () => {
+        const items = getCart();
+        if (!items.length) { showAlert('warning', 'কার্ট খালি।'); return; }
+  
+        // Abort any in-flight request
+        if (controller) controller.abort();
+        controller = new AbortController();
+  
+        setCheckoutEnabled(false);
+        try {
+          const res = await fetch('/restaurent/backend/orders/create.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            signal: controller.signal, // cancellable fetch
+            body: JSON.stringify({
+              // Only send item_id and quantity; server ignores/derives price
+              items: items.map(it => ({ item_id: it.item_id, quantity: it.quantity }))
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data?.success) throw new Error(data?.message || 'অর্ডার ব্যর্থ হয়েছে।');
+  
+          setCart([]);
+          render();
+          showAlert('success', 'অর্ডার সফলভাবে প্লেস হয়েছে। এখন “আমার অর্ডার” পেজে নেওয়া হবে।');
+          // Redirect to "My Orders" after short delay
+          setTimeout(() => { window.location.href = '/restaurent/frontend/orders/my.html'; }, 900);
+        } catch (err) {
+          if (err?.name === 'AbortError') {
+            showAlert('warning', 'রিকোয়েস্ট বাতিল করা হয়েছে।');
+          } else {
+            showAlert('danger', err.message || 'সার্ভার ত্রুটি। পরে চেষ্টা করুন।');
+          }
+        } finally {
+          setCheckoutEnabled(getCart().length > 0);
+        }
+      });
+  
+      render();
+    })();
+  </script>
+  
+</body>
+</html>

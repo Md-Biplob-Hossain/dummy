@@ -1,0 +1,70 @@
+<!-- File: restaurent/frontend/partials/header.html -->
+<nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="/restaurent/frontend/index.html">Buffet Restaurant</a>
+  
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+        aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+  
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link" href="/restaurent/frontend/index.html">হোম</a></li>
+          <li class="nav-item"><a class="nav-link" href="/restaurent/frontend/menu.html">মেনু</a></li>
+          <li class="nav-item"><a class="nav-link" href="/restaurent/frontend/reservations/index.html">রিজার্ভেশন</a></li>
+          <li class="nav-item"><a class="nav-link" href="/restaurent/frontend/orders/cart.html">অর্ডার</a></li>
+        </ul>
+  
+        <ul class="navbar-nav ms-auto" id="authLinks">
+          <!-- Default (guest) -->
+          <li class="nav-item"><a class="nav-link" href="/restaurent/frontend/auth/login.html">লগইন</a></li>
+          <li class="nav-item"><a class="btn btn-sm btn-primary ms-lg-2" href="/restaurent/frontend/auth/register.html">রেজিস্টার</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+  
+  <script>
+  /*
+    Optional: If page sets window.__USER__ (via a small boot JSON or an inline script),
+    this swaps guest links with a Logout button. Otherwise, guest links remain.
+  */
+  (function () {
+    try {
+      if (window.__USER__ && window.__USER__.user_id) {
+        const ul = document.getElementById('authLinks');
+        if (!ul) return;
+        ul.innerHTML = `
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">${window.__USER__.name || 'অ্যাকাউন্ট'}</a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="/restaurent/frontend/orders/my.html">আমার অর্ডার</a></li>
+              <li><a class="dropdown-item" href="/restaurent/frontend/reservations/my.html">আমার রিজার্ভেশন</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" id="logoutLink" href="#">লগআউট</a></li>
+            </ul>
+          </li>
+        `;
+        const logout = document.getElementById('logoutLink');
+        if (logout) {
+          logout.addEventListener('click', async (e) => {
+            e.preventDefault();
+            try {
+              const res = await fetch('/restaurent/backend/auth/logout.php', {
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin'
+              });
+              // success or not, go to home
+              window.location.href = '/restaurent/index.html';
+            } catch (_) {
+              window.location.href = '/restaurent/index.html';
+            }
+          });
+        }
+      }
+    } catch (_) {}
+  })();
+  </script>
+  
